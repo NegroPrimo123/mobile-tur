@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
-import 'register_screen.dart';
-import 'tours_screen.dart';
 
 class LoginScreen extends StatefulWidget {
+  const LoginScreen({super.key});
+
   @override
-  _LoginScreenState createState() => _LoginScreenState();
+  State<LoginScreen> createState() => _LoginScreenState();
 }
 
 class _LoginScreenState extends State<LoginScreen> {
@@ -14,11 +14,17 @@ class _LoginScreenState extends State<LoginScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _obscurePassword = true;
+  bool _isLoading = false;
 
   @override
   Widget build(BuildContext context) {
     final authProvider = Provider.of<AuthProvider>(context);
     return Scaffold(
+      appBar: AppBar(
+        automaticallyImplyLeading: false,
+        title: const Text('Вход'),
+        centerTitle: true,
+      ),
       body: Padding(
         padding: const EdgeInsets.all(24.0),
         child: Form(
@@ -26,22 +32,30 @@ class _LoginScreenState extends State<LoginScreen> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Text('ТурАгентство',
-                  style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold)),
-              SizedBox(height: 48),
+              const Icon(Icons.airplane_ticket, size: 80, color: Colors.blue),
+              const SizedBox(height: 24),
+              const Text(
+                'ТурАгентство',
+                style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 48),
               TextFormField(
                 controller: _emailController,
-                decoration: InputDecoration(
-                    labelText: 'Email', prefixIcon: Icon(Icons.email)),
+                decoration: const InputDecoration(
+                  labelText: 'Email',
+                  prefixIcon: Icon(Icons.email),
+                  border: OutlineInputBorder(),
+                ),
                 validator: (v) => v!.contains('@') ? null : 'Введите email',
               ),
-              SizedBox(height: 16),
+              const SizedBox(height: 16),
               TextFormField(
                 controller: _passwordController,
                 obscureText: _obscurePassword,
                 decoration: InputDecoration(
                   labelText: 'Пароль',
-                  prefixIcon: Icon(Icons.lock),
+                  prefixIcon: const Icon(Icons.lock),
+                  border: const OutlineInputBorder(),
                   suffixIcon: IconButton(
                     icon: Icon(_obscurePassword
                         ? Icons.visibility_off
@@ -52,30 +66,41 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
                 validator: (v) => v!.length >= 6 ? null : 'Минимум 6 символов',
               ),
-              SizedBox(height: 24),
-              authProvider.isLoading
-                  ? CircularProgressIndicator()
-                  : ElevatedButton(
-                      onPressed: () async {
-                        if (_formKey.currentState!.validate()) {
-                          final success = await authProvider.login(
-                            _emailController.text.trim(),
-                            _passwordController.text.trim(),
-                          );
-                          if (success) {
-                            Navigator.pushReplacementNamed(context, '/tours');
-                          } else {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text('Ошибка входа')),
+              const SizedBox(height: 24),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: (_isLoading || authProvider.isLoading)
+                      ? null
+                      : () async {
+                          if (_formKey.currentState!.validate()) {
+                            setState(() => _isLoading = true);
+                            final success = await authProvider.login(
+                              _emailController.text.trim(),
+                              _passwordController.text.trim(),
                             );
+                            setState(() => _isLoading = false);
+                            if (success && mounted) {
+                              Navigator.pushReplacementNamed(context, '/');
+                            } else if (mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                    content: Text('Неверный email или пароль')),
+                              );
+                            }
                           }
-                        }
-                      },
-                      child: Text('Войти'),
-                    ),
+                        },
+                  child: (_isLoading || authProvider.isLoading)
+                      ? const SizedBox(
+                          height: 20,
+                          width: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2))
+                      : const Text('Войти'),
+                ),
+              ),
               TextButton(
                 onPressed: () => Navigator.pushNamed(context, '/register'),
-                child: Text('Нет аккаунта? Зарегистрироваться'),
+                child: const Text('Нет аккаунта? Зарегистрироваться'),
               ),
             ],
           ),

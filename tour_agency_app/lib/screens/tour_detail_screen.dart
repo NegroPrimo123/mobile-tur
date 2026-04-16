@@ -31,13 +31,13 @@ class _TourDetailScreenState extends State<TourDetailScreen> {
     setState(() => _loading = true);
     final tourRes = await _api.getTour(widget.tourId);
     final reviewsRes = await _api.getTourReviews(widget.tourId);
-    if (tourRes.success && tourRes.data != null) {
+    if (tourRes.success && tourRes.data != null && mounted) {
       setState(() => _tour = tourRes.data);
     }
-    if (reviewsRes.success && reviewsRes.data != null) {
+    if (reviewsRes.success && reviewsRes.data != null && mounted) {
       setState(() => _reviews = reviewsRes.data!);
     }
-    setState(() => _loading = false);
+    if (mounted) setState(() => _loading = false);
   }
 
   void _showReviewDialog() {
@@ -57,7 +57,6 @@ class _TourDetailScreenState extends State<TourDetailScreen> {
                   valueListenable: ratingController,
                   builder: (_, rating, __) {
                     return Row(
-                      mainAxisSize: MainAxisSize.min,
                       children: List.generate(
                           5,
                           (i) => IconButton(
@@ -65,13 +64,15 @@ class _TourDetailScreenState extends State<TourDetailScreen> {
                                     i < rating ? Icons.star : Icons.star_border,
                                     color: Colors.amber),
                                 onPressed: () => ratingController.value = i + 1,
+                                padding: EdgeInsets.zero,
+                                constraints: const BoxConstraints(),
                               )),
                     );
                   },
                 ),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 12),
             TextField(
               controller: commentController,
               decoration: const InputDecoration(
@@ -84,9 +85,7 @@ class _TourDetailScreenState extends State<TourDetailScreen> {
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Отмена'),
-          ),
+              onPressed: () => Navigator.pop(ctx), child: const Text('Отмена')),
           ElevatedButton(
             onPressed: () async {
               if (commentController.text.trim().isEmpty) {
@@ -103,12 +102,12 @@ class _TourDetailScreenState extends State<TourDetailScreen> {
                 commentController.text.trim(),
               );
               setState(() => _isReviewing = false);
-              if (res.success) {
+              if (res.success && mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(content: Text('Отзыв добавлен')),
                 );
                 _loadData();
-              } else {
+              } else if (mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
                       content:
@@ -126,9 +125,9 @@ class _TourDetailScreenState extends State<TourDetailScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(_tour?.name ?? 'Тур')),
+      appBar: AppBar(title: Text(_tour?.name ?? 'Тур'), centerTitle: true),
       body: _loading
-          ? LoadingIndicator()
+          ? const LoadingIndicator()
           : _tour == null
               ? const Center(child: Text('Тур не найден'))
               : RefreshIndicator(
@@ -143,18 +142,22 @@ class _TourDetailScreenState extends State<TourDetailScreen> {
                             style: const TextStyle(
                                 fontSize: 24, fontWeight: FontWeight.bold)),
                         const SizedBox(height: 8),
-                        Text('Направление: ${_tour!.destination}'),
-                        Text('Длительность: ${_tour!.durationDays} дней'),
-                        Text(
-                            'Даты: ${_tour!.startDate.toLocal().toString().split(' ')[0]} - ${_tour!.endDate.toLocal().toString().split(' ')[0]}'),
-                        Text(
-                            'Цена: ${_tour!.price.toStringAsFixed(0)} ₽ за человека'),
-                        Text('Доступно мест: ${_tour!.availableSlots}'),
+                        _buildInfoRow(Icons.location_on, _tour!.destination),
+                        _buildInfoRow(
+                            Icons.access_time, '${_tour!.durationDays} дней'),
+                        _buildInfoRow(Icons.calendar_today,
+                            '${_tour!.startDate.toLocal().toString().split(' ')[0]} - ${_tour!.endDate.toLocal().toString().split(' ')[0]}'),
+                        _buildInfoRow(Icons.attach_money,
+                            '${_tour!.price.toStringAsFixed(0)} ₽ за человека'),
+                        _buildInfoRow(Icons.people,
+                            'Доступно мест: ${_tour!.availableSlots}'),
                         const SizedBox(height: 16),
                         const Text('Описание',
                             style: TextStyle(
                                 fontSize: 18, fontWeight: FontWeight.bold)),
-                        Text(_tour!.description),
+                        const SizedBox(height: 8),
+                        Text(_tour!.description,
+                            style: const TextStyle(height: 1.4)),
                         const SizedBox(height: 24),
                         Row(
                           children: [
@@ -171,7 +174,7 @@ class _TourDetailScreenState extends State<TourDetailScreen> {
                                 child: const Text('Забронировать'),
                               ),
                             ),
-                            const SizedBox(width: 16),
+                            const SizedBox(width: 12),
                             Expanded(
                               child: OutlinedButton(
                                 onPressed:
@@ -181,23 +184,37 @@ class _TourDetailScreenState extends State<TourDetailScreen> {
                             ),
                           ],
                         ),
-                        const SizedBox(height: 16),
-                        Row(
-                          children: [
-                            Text('Отзывы (${_reviews.length})',
-                                style: const TextStyle(
-                                    fontSize: 18, fontWeight: FontWeight.bold)),
-                          ],
-                        ),
+                        const SizedBox(height: 24),
+                        Text('Отзывы (${_reviews.length})',
+                            style: const TextStyle(
+                                fontSize: 18, fontWeight: FontWeight.bold)),
                         const SizedBox(height: 8),
                         if (_reviews.isEmpty)
-                          const Text('Пока нет отзывов')
+                          const Center(
+                              child: Padding(
+                            padding: EdgeInsets.all(32),
+                            child: Text('Пока нет отзывов, будьте первым!'),
+                          ))
                         else
                           ..._reviews.map((r) => ReviewCard(review: r)),
+                        const SizedBox(height: 16),
                       ],
                     ),
                   ),
                 ),
+    );
+  }
+
+  Widget _buildInfoRow(IconData icon, String text) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Row(
+        children: [
+          Icon(icon, size: 16, color: Colors.grey.shade600),
+          const SizedBox(width: 8),
+          Text(text, style: TextStyle(color: Colors.grey.shade700)),
+        ],
+      ),
     );
   }
 }

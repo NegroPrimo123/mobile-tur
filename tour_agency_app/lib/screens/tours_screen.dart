@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shimmer/shimmer.dart';
 import '../services/api_service.dart';
 import '../models/tour.dart';
 import '../widgets/tour_card.dart';
@@ -30,20 +31,16 @@ class _ToursScreenState extends State<ToursScreen> {
   Future<void> _loadTours() async {
     setState(() => _loading = true);
     final response = await _api.getTours();
-    if (response.success && response.data != null) {
-      if (mounted) {
-        setState(() {
-          _tours = response.data!;
-          _loading = false;
-        });
-      }
-    } else {
-      if (mounted) {
-        setState(() => _loading = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Ошибка загрузки туров')),
-        );
-      }
+    if (response.success && response.data != null && mounted) {
+      setState(() {
+        _tours = response.data!;
+        _loading = false;
+      });
+    } else if (mounted) {
+      setState(() => _loading = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Ошибка загрузки туров')),
+      );
     }
   }
 
@@ -54,15 +51,10 @@ class _ToursScreenState extends State<ToursScreen> {
           !t.destination.toLowerCase().contains(_searchQuery.toLowerCase())) {
         return false;
       }
-      if (_destinationFilter != null && t.destination != _destinationFilter) {
+      if (_destinationFilter != null && t.destination != _destinationFilter)
         return false;
-      }
-      if (_minPrice != null && t.price < _minPrice!) {
-        return false;
-      }
-      if (_maxPrice != null && t.price > _maxPrice!) {
-        return false;
-      }
+      if (_minPrice != null && t.price < _minPrice!) return false;
+      if (_maxPrice != null && t.price > _maxPrice!) return false;
       return true;
     }).toList();
   }
@@ -76,17 +68,22 @@ class _ToursScreenState extends State<ToursScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             TextField(
-              decoration: const InputDecoration(labelText: 'Направление'),
+              decoration: const InputDecoration(
+                  labelText: 'Направление', border: OutlineInputBorder()),
               onChanged: (v) => _destinationFilter = v.isEmpty ? null : v,
             ),
+            const SizedBox(height: 8),
             TextField(
-              decoration: const InputDecoration(labelText: 'Мин. цена'),
+              decoration: const InputDecoration(
+                  labelText: 'Мин. цена', border: OutlineInputBorder()),
               keyboardType: TextInputType.number,
               onChanged: (v) =>
                   _minPrice = v.isEmpty ? null : double.tryParse(v),
             ),
+            const SizedBox(height: 8),
             TextField(
-              decoration: const InputDecoration(labelText: 'Макс. цена'),
+              decoration: const InputDecoration(
+                  labelText: 'Макс. цена', border: OutlineInputBorder()),
               keyboardType: TextInputType.number,
               onChanged: (v) =>
                   _maxPrice = v.isEmpty ? null : double.tryParse(v),
@@ -114,6 +111,7 @@ class _ToursScreenState extends State<ToursScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Туры'),
+        centerTitle: true,
         actions: [
           IconButton(
             icon: const Icon(Icons.search),
@@ -129,22 +127,57 @@ class _ToursScreenState extends State<ToursScreen> {
         ],
       ),
       body: _loading
-          ? LoadingIndicator()
+          ? _buildShimmerEffect()
           : _filteredTours.isEmpty
-              ? const Center(child: Text('Нет туров'))
-              : ListView.builder(
-                  itemCount: _filteredTours.length,
-                  itemBuilder: (ctx, i) => TourCard(
-                    tour: _filteredTours[i],
-                    onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) =>
-                            TourDetailScreen(tourId: _filteredTours[i].id),
+              ? Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.search_off,
+                          size: 64, color: Colors.grey.shade400),
+                      const SizedBox(height: 16),
+                      Text('Ничего не найдено',
+                          style: TextStyle(color: Colors.grey.shade600)),
+                    ],
+                  ),
+                )
+              : RefreshIndicator(
+                  onRefresh: _loadTours,
+                  child: ListView.builder(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    itemCount: _filteredTours.length,
+                    itemBuilder: (ctx, i) => TourCard(
+                      tour: _filteredTours[i],
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                            builder: (_) =>
+                                TourDetailScreen(tourId: _filteredTours[i].id)),
                       ),
                     ),
                   ),
                 ),
+    );
+  }
+
+  Widget _buildShimmerEffect() {
+    return ListView.builder(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      itemCount: 5,
+      itemBuilder: (_, __) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        child: Shimmer.fromColors(
+          baseColor: Colors.grey.shade300,
+          highlightColor: Colors.grey.shade100,
+          child: Container(
+            height: 120,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -155,10 +188,7 @@ class TourSearchDelegate extends SearchDelegate<Tour?> {
 
   @override
   List<Widget> buildActions(BuildContext context) => [
-        IconButton(
-          icon: const Icon(Icons.clear),
-          onPressed: () => query = '',
-        ),
+        IconButton(icon: const Icon(Icons.clear), onPressed: () => query = ''),
       ];
 
   @override
@@ -188,8 +218,7 @@ class TourSearchDelegate extends SearchDelegate<Tour?> {
           Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (_) => TourDetailScreen(tourId: filtered[i].id),
-            ),
+                builder: (_) => TourDetailScreen(tourId: filtered[i].id)),
           );
         },
       ),

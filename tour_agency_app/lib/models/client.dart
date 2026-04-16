@@ -21,7 +21,7 @@ class Client {
       firstName: json['first_name'] ?? '',
       lastName: json['last_name'] ?? '',
       email: json['email'] ?? '',
-      phone: json['phone']?.toString() ?? '', // Защита от null
+      phone: json['phone']?.toString() ?? '',
       createdAt: json['created_at'] != null
           ? DateTime.parse(json['created_at'])
           : DateTime.now(),

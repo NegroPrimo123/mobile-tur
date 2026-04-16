@@ -39,8 +39,9 @@ class BookingCard extends StatelessWidget {
     final dateFormat = DateFormat('dd.MM.yyyy HH:mm');
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: Padding(
-        padding: const EdgeInsets.all(12.0),
+        padding: const EdgeInsets.all(12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -58,35 +59,67 @@ class BookingCard extends StatelessWidget {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(
-                    color: _getStatusColor(booking.status),
+                    color: _getStatusColor(booking.status).withOpacity(0.1),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Text(
                     _getStatusText(booking.status),
-                    style: const TextStyle(color: Colors.white, fontSize: 12),
+                    style: TextStyle(
+                        color: _getStatusColor(booking.status), fontSize: 12),
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: 8),
             if (booking.tourDestination != null)
-              Text(booking.tourDestination!,
-                  style: TextStyle(color: Colors.grey[600])),
-            const SizedBox(height: 4),
-            Text('Человек: ${booking.numberOfPeople}'),
-            Text('Сумма: ${booking.totalPrice.toStringAsFixed(0)} ₽'),
-            Text('Дата брони: ${dateFormat.format(booking.bookingDate)}'),
+              Row(
+                children: [
+                  Icon(Icons.location_on,
+                      size: 14, color: Colors.grey.shade600),
+                  const SizedBox(width: 4),
+                  Text(booking.tourDestination!,
+                      style:
+                          TextStyle(color: Colors.grey.shade600, fontSize: 12)),
+                ],
+              ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                _buildInfoItem(Icons.people, '${booking.numberOfPeople} чел.'),
+                const SizedBox(width: 16),
+                _buildInfoItem(Icons.attach_money,
+                    '${booking.totalPrice.toStringAsFixed(0)} ₽'),
+                const SizedBox(width: 16),
+                _buildInfoItem(Icons.calendar_today,
+                    dateFormat.format(booking.bookingDate)),
+              ],
+            ),
             if (onCancel != null && booking.status != 'cancelled')
-              const SizedBox(height: 8),
-            if (onCancel != null && booking.status != 'cancelled')
-              ElevatedButton(
-                onPressed: onCancel,
-                style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
-                child: const Text('Отменить'),
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton(
+                    onPressed: onCancel,
+                    style:
+                        OutlinedButton.styleFrom(foregroundColor: Colors.red),
+                    child: const Text('Отменить бронирование'),
+                  ),
+                ),
               ),
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildInfoItem(IconData icon, String text) {
+    return Row(
+      children: [
+        Icon(icon, size: 14, color: Colors.grey.shade600),
+        const SizedBox(width: 4),
+        Text(text, style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
+      ],
     );
   }
 }

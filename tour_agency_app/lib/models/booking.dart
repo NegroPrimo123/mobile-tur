@@ -26,7 +26,6 @@ class Booking {
   });
 
   factory Booking.fromJson(Map<String, dynamic> json) {
-    // Безопасное преобразование даты
     DateTime parseDate(dynamic date) {
       if (date == null) return DateTime.now();
       try {
@@ -36,7 +35,6 @@ class Booking {
       }
     }
 
-    // Безопасное преобразование цены (может быть строкой или числом)
     double parsePrice(dynamic price) {
       if (price == null) return 0.0;
       if (price is double) return price;

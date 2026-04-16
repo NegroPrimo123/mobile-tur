@@ -11,8 +11,6 @@ import '../utils/constants.dart';
 
 class ApiService {
   final StorageService _storage = StorageService();
-
-  // Глобальный обработчик 401 – будет установлен из main.dart
   static VoidCallback? onUnauthorized;
 
   Future<Map<String, String>> _getHeaders() async {
@@ -46,14 +44,12 @@ class ApiService {
       default:
         throw Exception('Invalid method');
     }
-    // Если 401 – вызываем колбек
     if (response.statusCode == 401 && onUnauthorized != null) {
       onUnauthorized!();
     }
     return response;
   }
 
-  // Auth (без изменений)
   Future<ApiResponse<Client>> register(Map<String, dynamic> data) async {
     final response = await _request('POST', '/clients/register', body: data);
     if (response.statusCode == 201) {
@@ -87,7 +83,6 @@ class ApiService {
     return ApiResponse<Client>(success: false, error: 'Invalid credentials');
   }
 
-  // Tours (без изменений)
   Future<ApiResponse<List<Tour>>> getTours() async {
     final response = await _request('GET', '/tours');
     if (response.statusCode == 200) {
@@ -97,12 +92,10 @@ class ApiService {
             (json['data'] as List).map((item) => Tour.fromJson(item)).toList();
         return ApiResponse<List<Tour>>(
             success: true, data: tours, count: json['count']);
-      } else {
-        return ApiResponse<List<Tour>>(
-            success: false, error: json['error'] ?? 'Failed to load tours');
       }
     }
-    return ApiResponse<List<Tour>>(success: false, error: 'Server error');
+    return ApiResponse<List<Tour>>(
+        success: false, error: 'Failed to load tours');
   }
 
   Future<ApiResponse<Tour>> getTour(int id) async {
@@ -114,7 +107,6 @@ class ApiService {
     return ApiResponse<Tour>(success: false, error: 'Tour not found');
   }
 
-  // Bookings (без изменений)
   Future<ApiResponse<Booking>> createBooking(
       int tourId, int numberOfPeople) async {
     final userId = await _storage.getUserId();
@@ -136,9 +128,8 @@ class ApiService {
 
   Future<ApiResponse<List<Booking>>> getMyBookings() async {
     final userId = await _storage.getUserId();
-    if (userId == null) {
+    if (userId == null)
       return ApiResponse<List<Booking>>(success: false, error: 'Not logged in');
-    }
     final response = await _request('GET', '/bookings/client/$userId');
     if (response.statusCode == 200) {
       final json = jsonDecode(response.body);
@@ -148,25 +139,29 @@ class ApiService {
             .toList();
         return ApiResponse<List<Booking>>(
             success: true, data: bookings, count: json['count']);
-      } else {
-        return ApiResponse<List<Booking>>(
-            success: false, error: json['error'] ?? 'Failed to load bookings');
       }
     }
-    return ApiResponse<List<Booking>>(success: false, error: 'Server error');
+    return ApiResponse<List<Booking>>(
+        success: false, error: 'Failed to load bookings');
   }
 
   Future<ApiResponse<Booking>> cancelBooking(int bookingId) async {
-    final response = await _request('PUT', '/bookings/$bookingId/cancel');
+    // Отправляем PUT запрос без тела или с пустым объектом
+    final response =
+        await _request('PUT', '/bookings/$bookingId/cancel', body: {});
+
     if (response.statusCode == 200) {
       final json = jsonDecode(response.body);
       return ApiResponse<Booking>.fromJson(
           json, (data) => Booking.fromJson(data));
+    } else if (response.statusCode == 400) {
+      final json = jsonDecode(response.body);
+      return ApiResponse<Booking>(
+          success: false, error: json['error'] ?? 'Bad request');
     }
     return ApiResponse<Booking>(success: false, error: 'Cancellation failed');
   }
 
-  // Reviews (без изменений)
   Future<ApiResponse<Review>> createReview(
       int tourId, int rating, String comment) async {
     final userId = await _storage.getUserId();
@@ -202,9 +197,8 @@ class ApiService {
 
   Future<ApiResponse<List<Review>>> getMyReviews() async {
     final userId = await _storage.getUserId();
-    if (userId == null) {
+    if (userId == null)
       return ApiResponse<List<Review>>(success: false, error: 'Not logged in');
-    }
     final response = await _request('GET', '/reviews/client/$userId');
     if (response.statusCode == 200) {
       final json = jsonDecode(response.body);
@@ -214,12 +208,10 @@ class ApiService {
             .toList();
         return ApiResponse<List<Review>>(
             success: true, data: reviews, count: json['count']);
-      } else {
-        return ApiResponse<List<Review>>(
-            success: false, error: json['error'] ?? 'Failed to load reviews');
       }
     }
-    return ApiResponse<List<Review>>(success: false, error: 'Server error');
+    return ApiResponse<List<Review>>(
+        success: false, error: 'Failed to load reviews');
   }
 
   Future<ApiResponse<void>> deleteReview(int reviewId) async {
@@ -230,7 +222,6 @@ class ApiService {
     return ApiResponse<void>(success: false, error: 'Failed to delete review');
   }
 
-  // Profile (без изменений)
   Future<ApiResponse<Client>> getProfile(int userId) async {
     final response = await _request('GET', '/clients/$userId');
     if (response.statusCode == 200) {
@@ -254,7 +245,6 @@ class ApiService {
     return ApiResponse<Client>(success: false, error: 'Update failed');
   }
 
-  // Logout
   Future<void> logout() async {
     await _storage.clear();
   }

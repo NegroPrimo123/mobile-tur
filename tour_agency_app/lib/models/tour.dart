@@ -28,7 +28,6 @@ class Tour {
   });
 
   factory Tour.fromJson(Map<String, dynamic> json) {
-    // Безопасное преобразование цены
     double parsePrice(dynamic price) {
       if (price == null) return 0.0;
       if (price is double) return price;
@@ -37,7 +36,6 @@ class Tour {
       return 0.0;
     }
 
-    // Безопасное преобразование даты
     DateTime parseDate(dynamic date) {
       if (date == null) return DateTime.now();
       try {
